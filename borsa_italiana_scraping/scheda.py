@@ -412,18 +412,17 @@ def ottieni_scheda(
             if isinstance(desc_content, str):
                 descrizione = _pulisci_testo(desc_content) or None
 
+        # La pagina dati-completi si legge sempre, dove esiste (issue #8): ha campi che la scheda
+        # non mostra (capitalizzazione, lotto e fase di un'azione; tipo cedola di un BTP) e la
+        # scheda ne ha altri (emittente, rendimenti). La scheda vince; dati-completi riempie i
+        # campi vuoti. Una richiesta in più per strumento; un 404 (gli ETF non l'hanno) o un
+        # altro errore non ferma la scheda.
+        soup_dc = _prova_dati_completi(isin, tipo, lingua, sessione, mic, url_finale)
+
         # Prezzo principale
         prezzo = _trova_prezzo_principale(soup, lingua)
-        soup_dc: BeautifulSoup | None = None
-        if prezzo is None:
-            # Tentativo: provo la pagina dati-completi
-            try:
-                soup_dc = _scarica_dati_completi(isin, tipo, lingua, sessione, mic, url_finale=url_finale)
-                prezzo = _trova_prezzo_principale(soup_dc, lingua)
-                # Estrai dati aggiuntivi dalla pagina dati-completi
-                soup = soup_dc
-            except Exception:  # noqa: BLE001, S110 - best-effort fallback, the error below is explicit
-                pass
+        if prezzo is None and soup_dc is not None:
+            prezzo = _trova_prezzo_principale(soup_dc, lingua)
 
         if prezzo is None:
             raise DatiNonDisponibili(f"Impossibile estrarre il prezzo dalla pagina scheda di '{isin}'")
@@ -441,6 +440,11 @@ def ottieni_scheda(
             ],
         )
         variazione = _parsa_percentuale(variazione_str, lingua) if variazione_str else None
+        if variazione is None and soup_dc is not None:
+            variazione_str = _trova_valore(
+                soup_dc, ["Var %", "Var%", "Change %", "Variazione %", "Var. %", "%Chng", "Perf."]
+            )
+            variazione = _parsa_percentuale(variazione_str, lingua) if variazione_str else None
 
         # Campi comuni: range giornaliero e annuale
         apertura = _parsa_numero(_trova_valore(soup, ["Opening", "Apertura"]) or "", lingua)
@@ -477,24 +481,21 @@ def ottieni_scheda(
             massimo_anno=massimo_anno,
         )
 
+        scheda.fase_mercato = _trova_valore(soup, _ETICHETTE_FASE, esatta=True)
+
         # Campi specifici per obbligazioni
         if tipo == "obbligazione":
             _arricchisci_obbligazione(scheda, soup, lingua)
-            # Alcuni mercati (es. EuroTLX) non mostrano emittente/scadenza nella
-            # pagina scheda: integra da dati-completi riempiendo solo i campi mancanti.
-            if scheda.emittente is None or scheda.scadenza is None:
-                if soup_dc is None:
-                    try:
-                        soup_dc = _scarica_dati_completi(isin, tipo, lingua, sessione, mic, url_finale=url_finale)
-                    except Exception:  # noqa: BLE001 - optional integration, missing fields stay None
-                        soup_dc = None
-                if soup_dc is not None:
-                    _integra_obbligazione_da_dati_completi(scheda, soup_dc, lingua)
-            _correggi_secolo_scadenza(scheda)
 
         # Campi specifici per azioni
         if tipo == "azione":
             _arricchisci_azione(scheda, soup, lingua)
+
+        if soup_dc is not None:
+            _integra_da_dati_completi(scheda, soup_dc, lingua)
+
+        if tipo == "obbligazione":
+            _correggi_secolo_scadenza(scheda)
 
         return scheda
 
@@ -567,43 +568,112 @@ def _url_dati_completi(url_finale: str | None, tipo: str) -> str:
     return _URL_DATI_COMPLETI_BOND if tipo == "obbligazione" else _URL_DATI_COMPLETI_AZIONE
 
 
-def _integra_obbligazione_da_dati_completi(
+def _prova_dati_completi(
+    isin: str,
+    tipo: str,
+    lingua: str,
+    sessione: Sessione,
+    mic: str | None,
+    url_finale: str | None,
+) -> BeautifulSoup | None:
+    """La pagina dati-completi dello strumento, o ``None`` quando non c'è (404: gli ETF) o non risponde."""
+    try:
+        return _scarica_dati_completi(isin, tipo, lingua, sessione, mic, url_finale=url_finale)
+    except Exception:  # noqa: BLE001 - integrazione facoltativa: senza la pagina i campi restano quelli della scheda
+        return None
+
+
+#: Fase di mercato (Continuous, Closed…): nella pagina dati-completi, «Market Status» / «Fase di Mercato».
+_ETICHETTE_FASE = ["Market Status", "Fase di Mercato"]
+
+#: I campi comuni che dati-completi può riempire.
+_CAMPI_COMUNI = ("apertura", "minimo_giorno", "massimo_giorno", "minimo_anno", "massimo_anno", "fase_mercato")
+
+#: I campi azionari che dati-completi può riempire (la capitalizzazione e il lotto ci sono solo lì).
+_CAMPI_AZIONE = (
+    "settore",
+    "capitalizzazione",
+    "ticker",
+    "lotto_minimo",
+    "performance_1m",
+    "performance_6m",
+    "performance_1y",
+    "indici",
+)
+
+
+def _integra_da_dati_completi(
     scheda: SchedaStrumento,
     soup_dc: BeautifulSoup,
     lingua: str,
 ) -> None:
-    """Riempie i campi obbligazionari mancanti dalla pagina dati-completi.
+    """Riempie i campi vuoti della scheda con quelli della pagina dati-completi.
 
-    Rilancia l'arricchimento sulla pagina dati-completi e poi ripristina i valori
-    già presenti (la scheda vince; dati-completi colma solo i vuoti).
+    La scheda vince: un campo già letto resta com'è, dati-completi colma solo i vuoti.
     """
-    campi = (
-        "rendimento_lordo",
-        "rendimento_netto",
-        "rateo_lordo",
-        "rateo_netto",
-        "duration_modificata",
-        "cedola_annua",
-        "cedola_periodale",
-        "scadenza",
-        "emittente",
-        "tipo_bond",
-        "lotto_minimo",
-        "descrizione_payout",
-        "frequenza_cedola",
-        "convenzione_giorni",
-        "struttura_bond",
-        "outstanding",
-        "tipologia",
-        "prezzo_riferimento",
-        "data_prezzo_riferimento",
-        "data_primo_giorno",
+    letti = SchedaStrumento(
+        isin=scheda.isin,
+        nome=scheda.nome,
+        prezzo=scheda.prezzo,
+        variazione_percentuale=None,
+        valuta=scheda.valuta,
+        tipo=scheda.tipo,
+        mercato=scheda.mercato,
     )
-    backup = {c: getattr(scheda, c, None) for c in campi}
-    _arricchisci_obbligazione(scheda, soup_dc, lingua)
-    for campo, valore in backup.items():
-        if valore is not None:
-            setattr(scheda, campo, valore)
+    letti.apertura = _parsa_numero(_trova_valore(soup_dc, ["Opening", "Apertura"]) or "", lingua)
+    letti.minimo_giorno = _parsa_numero(_trova_valore(soup_dc, ["Day Low", "Minimo Giorno", "Min Oggi"]) or "", lingua)
+    letti.massimo_giorno = _parsa_numero(
+        _trova_valore(soup_dc, ["Day High", "Massimo Giorno", "Max Oggi"]) or "", lingua
+    )
+    letti.minimo_anno = _parsa_numero(
+        _primo_numero(_trova_valore(soup_dc, ["Year Low", "Minimo Anno", "Min Anno"])), lingua
+    )
+    letti.massimo_anno = _parsa_numero(
+        _primo_numero(_trova_valore(soup_dc, ["Year High", "Massimo Anno", "Max Anno"])), lingua
+    )
+    letti.fase_mercato = _trova_valore(soup_dc, _ETICHETTE_FASE, esatta=True)
+    campi = _CAMPI_COMUNI
+    if scheda.tipo == "obbligazione":
+        _arricchisci_obbligazione(letti, soup_dc, lingua)
+        campi += _CAMPI_OBBLIGAZIONE
+    elif scheda.tipo == "azione":
+        _arricchisci_azione(letti, soup_dc, lingua)
+        campi += _CAMPI_AZIONE
+    for campo in campi:
+        if getattr(scheda, campo) is None:
+            setattr(scheda, campo, getattr(letti, campo))
+
+
+def _primo_numero(valore: str | None) -> str:
+    """Il numero di un minimo o massimo annuale scritto «8.808 - 26/02/19»."""
+    if not valore:
+        return ""
+    return valore.split("-")[0].strip() if "-" in valore else valore
+
+
+#: I campi obbligazionari che dati-completi può riempire.
+_CAMPI_OBBLIGAZIONE = (
+    "rendimento_lordo",
+    "rendimento_netto",
+    "rateo_lordo",
+    "rateo_netto",
+    "duration_modificata",
+    "cedola_annua",
+    "cedola_periodale",
+    "scadenza",
+    "emittente",
+    "tipo_bond",
+    "lotto_minimo",
+    "descrizione_payout",
+    "frequenza_cedola",
+    "convenzione_giorni",
+    "struttura_bond",
+    "outstanding",
+    "tipologia",
+    "prezzo_riferimento",
+    "data_prezzo_riferimento",
+    "data_primo_giorno",
+)
 
 
 def _arricchisci_obbligazione(
@@ -733,6 +803,7 @@ def _arricchisci_obbligazione(
             "Tipo Cedola",
             "Bond Type",
             "Tipo Obbligazione",
+            "Tipo Bond",
         ],
     )
     scheda.tipo_bond = val
@@ -887,6 +958,11 @@ def _arricchisci_azione(
         ],
     )
     scheda.capitalizzazione = _parsa_numero(val, lingua) if val else None
+
+    # Lotto minimo (nella pagina dati-completi)
+    val = _trova_valore(soup, ["Lot Size", "Lotto Minimo", "Minimum Lot"])
+    numero = _parsa_numero(val, lingua) if val else None
+    scheda.lotto_minimo = int(numero) if numero else None
 
     # Ticker
     val = _trova_valore(

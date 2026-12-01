@@ -132,7 +132,7 @@ Supporta il context manager (`with Sessione() as sess: ...`).
 | `ottieni_intraday()`        | JSON API                     | `grafici.borsaitaliana.it/api/instruments/.../intraday`       |
 | `ottieni_prezzo_corrente()` | JSON API + fallback scraping | API storico 1M → ultimo punto, fallback → pagina scheda       |
 | `cerca()`                   | JSON API (XHR)               | `www.borsaitaliana.it/borsa/searchengine/search.html`         |
-| `ottieni_scheda()`          | Scraping HTML                | Pagina scheda strumento                                         |
+| `ottieni_scheda()`          | Scraping HTML                | Pagina scheda + pagina «dati completi» (dove esiste)            |
 | `ottieni_profilo_societa()` | Scraping HTML                | Pagina Profilo Società                                         |
 | `lista_btp()`               | Scraping HTML                | Pagina lista BTP                                                |
 | `lista_bot()` | Scraping HTML | Pagina lista BOT su MOT |
@@ -155,6 +155,14 @@ La classe `Sessione` gestisce tutto **automaticamente**: alla prima richiesta vi
 ### Rate limiting
 
 La libreria implementa una pausa minima tra richieste consecutive (default: 0.5s) e retry con backoff esponenziale in caso di errore 429.
+
+### Scheda e «dati completi»
+
+`ottieni_scheda()` legge sempre due pagine, dove esistono: la scheda e «dati completi» (una richiesta in più per
+strumento). Ognuna ha campi che l'altra non ha: per un'azione la capitalizzazione (in unità della valuta), il lotto
+minimo e la fase di mercato stanno solo in «dati completi»; per un BTP l'emittente e i rendimenti solo nella scheda. La
+scheda vince: «dati completi» riempie soltanto i campi vuoti. Gli ETF non hanno «dati completi» (404): si va avanti
+con la sola scheda.
 
 ### Formati numerici
 
