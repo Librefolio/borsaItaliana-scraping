@@ -16,6 +16,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 from borsa_italiana_scraping import ottieni_scheda
+from borsa_italiana_scraping.eccezioni import ErroreConnessione
 from borsa_italiana_scraping.scheda import _correggi_secolo_scadenza
 from borsa_italiana_scraping.tipi import SchedaStrumento
 
@@ -25,7 +26,7 @@ _URL_SCHEDA = "https://www.borsaitaliana.it/borsa/obbligazioni/mot/euro-obbligaz
 
 
 class FakeSessione:
-    """Serves the scheda fixture; the page has the issuer, so dati-completi is not needed."""
+    """Serves the scheda fixture; dati-completi, always asked (issue #8), answers 404: the scheda has the issuer."""
 
     def get_html_con_url(self, url: str, params: dict | None = None) -> tuple[BeautifulSoup, str]:
         lingua = (params or {})["lang"]
@@ -33,7 +34,7 @@ class FakeSessione:
         return BeautifulSoup(html, "lxml"), f"{_URL_SCHEDA}?lang={lingua}"
 
     def get_html(self, url: str, params: dict | None = None) -> BeautifulSoup:
-        raise AssertionError(f"unexpected request: {url}")
+        raise ErroreConnessione(f"HTTP 404 per {url}")
 
     def chiudi(self) -> None:
         pass
