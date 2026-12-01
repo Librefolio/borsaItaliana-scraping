@@ -124,6 +124,7 @@ class SchedaStrumento:
     apertura: Decimal | None = None  # Opening price
     minimo_giorno: Decimal | None = None  # Day Low
     massimo_giorno: Decimal | None = None  # Day High
+    fase_mercato: str | None = None  # Market Status / Fase di Mercato (Continuous, Closed…): dalla pagina dati-completi
 
     # --- Campi specifici obbligazioni (None per azioni) ---
     rendimento_lordo: Decimal | None = None
@@ -136,7 +137,7 @@ class SchedaStrumento:
     scadenza: date | None = None
     emittente: str | None = None
     tipo_bond: str | None = None
-    lotto_minimo: int | None = None
+    lotto_minimo: int | None = None  # anche per le azioni (Lot Size, dalla pagina dati-completi)
     descrizione_payout: str | None = None
     frequenza_cedola: str | None = None  # Quarterly, Semiannual, Annual...
     convenzione_giorni: str | None = None  # ACT/ACT (ICMA), 30/360, ...
@@ -149,7 +150,7 @@ class SchedaStrumento:
 
     # --- Campi specifici azioni (None per obbligazioni) ---
     settore: str | None = None
-    capitalizzazione: Decimal | None = None
+    capitalizzazione: Decimal | None = None  # in unità della valuta, dalla pagina dati-completi
     ticker: str | None = None
     performance_1m: Decimal | None = None
     performance_6m: Decimal | None = None
