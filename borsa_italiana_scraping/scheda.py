@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup, Tag
 
 from .eccezioni import DatiNonDisponibili, StrumentoNonRisolto, StrumentoNonTrovato
+from .ricerca import _cerca_una
 from .sessione import Sessione
 from .tipi import (
     Azionista,
@@ -326,6 +328,56 @@ def _estrai_valuta_denominazione(soup: BeautifulSoup) -> str | None:
 
 
 # ------------------------------------------------------------------
+# Risoluzione della pagina universale
+# ------------------------------------------------------------------
+
+
+def _apri_universale(
+    isin: str, mic: str | None, platform: str | None, lingua: str, sessione: Sessione
+) -> tuple[BeautifulSoup, str]:
+    """La pagina universale dello strumento, con il redirect seguito: (DOM, URL finale)."""
+    parametri: dict[str, str] = {"code": isin, "lang": lingua}
+    if mic:
+        parametri["mic"] = mic
+    if platform:
+        parametri["platform"] = platform
+    return sessione.get_html_con_url(_URL_SCHEDA, params=parametri)
+
+
+def _non_risolto(url_finale: str) -> bool:
+    """True se la pagina universale non ha rediretto a una scheda di mercato."""
+    return "/search/scheda.html" in url_finale
+
+
+def _mic_e_piattaforma_dalla_ricerca(
+    isin: str, mic: str | None, lingua: str, sessione: Sessione
+) -> tuple[str, str] | None:
+    """(mic, platform) dal link del risultato di ricerca dello strumento, o ``None``.
+
+    Una sola richiesta alla ricerca del sito (niente varianti, niente sonda del soft-block). Vale solo un risultato con
+    lo stesso ISIN, con lo stesso mic quando il chiamante ne ha dato uno, il cui link nomina la piattaforma: niente si
+    indovina (il ``comparto`` non è una piattaforma). Una ricerca che non risponde dà ``None``: resta l'errore della
+    scheda.
+    """
+    try:
+        risultati = _cerca_una(isin, lingua, sessione)
+    except Exception:  # noqa: BLE001 - tentativo facoltativo: senza ricerca resta l'errore originale della scheda
+        return None
+    for risultato in risultati:
+        if risultato.isin.strip().upper() != isin or not risultato.link:
+            continue
+        query = parse_qs(urlsplit(risultato.link).query)
+        mic_link = ((query.get("mic") or [None])[0] or risultato.mic or "").strip().upper()
+        piattaforma = ((query.get("platform") or [None])[0] or "").strip().upper()
+        if not piattaforma or not mic_link:
+            continue
+        if mic and mic.strip().upper() != mic_link:
+            continue
+        return mic_link, piattaforma
+    return None
+
+
+# ------------------------------------------------------------------
 # Funzione principale
 # ------------------------------------------------------------------
 
@@ -347,7 +399,9 @@ def ottieni_scheda(
         lingua: ``"en"`` (consigliata) o ``"it"``.
         sessione: sessione HTTP riutilizzabile.
         platform: piattaforma (es. ``"TLX"`` per EuroTLX). Alcuni mercati
-            redirigono l'URL universale solo con mic+platform.
+            redirigono l'URL universale solo con mic+platform. Se manca e la
+            pagina universale non risolve, una ricerca del sito la cerca
+            (vedi ``_mic_e_piattaforma_dalla_ricerca``).
         url_diretto: URL canonico già risolto (es. da un motore di ricerca
             esterno, ``…/obbligazioni/eurotlx/scheda/<ISIN>-<MIC>.html``).
             Bypassa del tutto la pagina universale: utile quando la search del
@@ -376,17 +430,18 @@ def ottieni_scheda(
             soup, url_finale = sessione.get_html_con_url(url_diretto, params={"lang": lingua})
         else:
             # Scarica la pagina scheda (segue redirect automatico)
-            parametri: dict[str, str] = {"code": isin, "lang": lingua}
-            if mic:
-                parametri["mic"] = mic
-            if platform:
-                parametri["platform"] = platform
-
-            soup, url_finale = sessione.get_html_con_url(_URL_SCHEDA, params=parametri)
+            soup, url_finale = _apri_universale(isin, mic, platform, lingua, sessione)
+            # Non risolto e nessuna piattaforma dal chiamante: la ricerca del sito la conosce (EuroTLX
+            # dalla fine del 2026 si risolve solo con mic+platform). Una richiesta in più, solo qui.
+            if _non_risolto(url_finale) and not platform:
+                trovati = _mic_e_piattaforma_dalla_ricerca(isin, mic, lingua, sessione)
+                if trovati is not None:
+                    mic, platform = trovati
+                    soup, url_finale = _apri_universale(isin, mic, platform, lingua, sessione)
 
         # Nessun redirect alla pagina di mercato: lo strumento non è risolto
         # (alcuni mercati, es. EuroTLX, richiedono mic+platform espliciti).
-        if "/search/scheda.html" in url_finale:
+        if _non_risolto(url_finale):
             raise StrumentoNonRisolto(
                 f"La ricerca universale non ha risolto '{isin}' "
                 f"(mic={mic}, platform={platform}): strumento inesistente "
