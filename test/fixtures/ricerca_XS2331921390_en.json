@@ -1,0 +1,74 @@
+{
+ "news": [],
+ "pages": [],
+ "terms": [],
+ "documents": [],
+ "exactSymbolMatch": [
+  {
+   "id": "https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=TLX&lang=en",
+   "lang": "en",
+   "title": "Anima H Tf 1,5% Ap28 Call Eur",
+   "world": "quotes",
+   "type": "instrument",
+   "subtype": "BOND",
+   "category": "",
+   "path": "",
+   "issuer": null,
+   "lastModified": "2026-12-01T05:52:01.000+0000",
+   "description": null,
+   "content": null,
+   "contentType": [
+    "text/plain; charset=ISO-8859-1"
+   ],
+   "highlights": null,
+   "comparto": "TLX",
+   "subcomparto": "TLX",
+   "mercato": "BOND",
+   "symbol": "XS2331921390",
+   "mic": "ETLX",
+   "typeLabel": "Bond EuroTLX",
+   "abstractDoc": null,
+   "body": null,
+   "companyCode": null,
+   "tagsCode": null,
+   "marketDetail": "EUROTLX",
+   "abstract": null,
+   "typeExtension": "txt",
+   "link": "https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=TLX&lang=en"
+  }
+ ],
+ "quotes": [
+  {
+   "id": "https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=TLX&lang=en",
+   "lang": "en",
+   "title": "Anima H Tf 1,5% Ap28 Call Eur",
+   "world": "quotes",
+   "type": "instrument",
+   "subtype": "BOND",
+   "category": "",
+   "path": "",
+   "issuer": null,
+   "lastModified": "2026-12-01T05:52:01.000+0000",
+   "description": null,
+   "content": null,
+   "contentType": [
+    "text/plain; charset=ISO-8859-1"
+   ],
+   "highlights": null,
+   "comparto": "TLX",
+   "subcomparto": "TLX",
+   "mercato": "BOND",
+   "symbol": "XS2331921390",
+   "mic": "ETLX",
+   "typeLabel": "Bond EuroTLX",
+   "abstractDoc": null,
+   "body": null,
+   "companyCode": null,
+   "tagsCode": null,
+   "marketDetail": "EUROTLX",
+   "abstract": null,
+   "typeExtension": "txt",
+   "link": "https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=TLX&lang=en"
+  }
+ ]
+}

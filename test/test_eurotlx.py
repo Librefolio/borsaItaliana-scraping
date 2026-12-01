@@ -19,6 +19,7 @@ from borsa_italiana_scraping import (
     ottieni_scheda,
     ottieni_storico,
 )
+from borsa_italiana_scraping.scheda import _apri_universale, _non_risolto
 
 ISIN_TBOND_ETLX = "US912810TU25"  # T-Bond USA 4.375% Aug43, quotato su EuroTLX, in USD
 ISIN_AIRBUS_XMOT = "XS1128224703"  # Airbus 2.125% Ot29, ExtraMOT (illiquido)
@@ -35,9 +36,21 @@ def sessione():
 class TestSchedaEuroTLX:
     """La pagina universale non redirige per EuroTLX senza mic+platform."""
 
-    def test_senza_mic_solleva_non_risolto(self, sessione: Sessione) -> None:
+    def test_la_pagina_universale_senza_platform_non_risolve(self, sessione: Sessione) -> None:
+        """Canary del sito: senza platform la pagina universale resta su /search/scheda.html."""
+        _, url_finale = _apri_universale(ISIN_TBOND_ETLX, None, None, "it", sessione)
+        assert _non_risolto(url_finale), url_finale
+
+    def test_senza_mic_si_risolve_con_la_ricerca(self, sessione: Sessione) -> None:
+        """Il solo ISIN: la ricerca del sito dà mic e platform, poi la scheda."""
+        scheda = ottieni_scheda(ISIN_TBOND_ETLX, lingua="it", sessione=sessione)
+
+        assert scheda.tipo == "obbligazione"
+        assert scheda.url_pagina and "/obbligazioni/eurotlx/scheda/" in scheda.url_pagina
+
+    def test_isin_inesistente_solleva_non_risolto(self, sessione: Sessione) -> None:
         with pytest.raises(StrumentoNonRisolto):
-            ottieni_scheda(ISIN_TBOND_ETLX, lingua="it", sessione=sessione)
+            ottieni_scheda("XS0000000000", lingua="it", sessione=sessione)
 
     def test_con_mic_e_platform(self, sessione: Sessione) -> None:
         scheda = ottieni_scheda(ISIN_TBOND_ETLX, mic="ETLX", platform="TLX", lingua="it", sessione=sessione)

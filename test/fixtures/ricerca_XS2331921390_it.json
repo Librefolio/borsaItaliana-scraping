@@ -1,0 +1,110 @@
+{
+ "news": [],
+ "pages": [],
+ "terms": [],
+ "documents": [
+  {
+   "id": "https://www.borsaitaliana.it/obbligazioni/eurotlx/avvisibond-x/28042021_pdf.htm",
+   "lang": "it",
+   "title": "28 04 2021",
+   "world": "documents",
+   "type": "document",
+   "subtype": "static-content",
+   "category": "",
+   "path": "",
+   "issuer": null,
+   "lastModified": "2021-04-26T16:03:06.000+0000",
+   "description": null,
+   "content": null,
+   "contentType": [
+    "application/pdf"
+   ],
+   "highlights": [
+    " <strong>XS2331921390</strong> ANIMA HOLDING Senior 300000000 1000 100000 100000 EUR Unica Soluzione S 22/04/28 100 22/04/21 22/04/22 Tasso Fisso Annuale 1,5 888823        N. Cod",
+    ". ISIN Descrizione Base di calcolo ratei Modalità  dinegoziazione  Settore Segmento Liquidazione Clearing Tipologia diObbligazione  1 <strong>XS2331921390</strong> ANIMA H"
+   ],
+   "comparto": null,
+   "subcomparto": null,
+   "mercato": null,
+   "symbol": "-",
+   "mic": null,
+   "typeLabel": null,
+   "abstractDoc": null,
+   "body": null,
+   "companyCode": null,
+   "tagsCode": null,
+   "marketDetail": null,
+   "abstract": "<strong>XS2331921390</strong> ANIMA HOLDING Senior 300000000 1000 100000 100000 EUR Unica Soluzione... . ISIN Descrizione Base di calcolo ratei Modalità dinegoziazione Settore Segmento Liquidazione Clearing... ",
+   "typeExtension": "pdf",
+   "link": "https://www.borsaitaliana.it/obbligazioni/eurotlx/avvisibond-x/28042021_pdf.htm"
+  }
+ ],
+ "exactSymbolMatch": [
+  {
+   "id": "https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=TLX&lang=it",
+   "lang": "it",
+   "title": "Anima H Tf 1,5% Ap28 Call Eur",
+   "world": "quotes",
+   "type": "instrument",
+   "subtype": "BOND",
+   "category": "",
+   "path": "",
+   "issuer": null,
+   "lastModified": "2026-12-01T05:52:01.000+0000",
+   "description": null,
+   "content": null,
+   "contentType": [
+    "text/plain; charset=ISO-8859-1"
+   ],
+   "highlights": null,
+   "comparto": "TLX",
+   "subcomparto": "TLX",
+   "mercato": "BOND",
+   "symbol": "XS2331921390",
+   "mic": "ETLX",
+   "typeLabel": "Obbligazione EuroTLX",
+   "abstractDoc": null,
+   "body": null,
+   "companyCode": null,
+   "tagsCode": null,
+   "marketDetail": "EUROTLX",
+   "abstract": null,
+   "typeExtension": "txt",
+   "link": "https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=TLX&lang=it"
+  }
+ ],
+ "quotes": [
+  {
+   "id": "https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=TLX&lang=it",
+   "lang": "it",
+   "title": "Anima H Tf 1,5% Ap28 Call Eur",
+   "world": "quotes",
+   "type": "instrument",
+   "subtype": "BOND",
+   "category": "",
+   "path": "",
+   "issuer": null,
+   "lastModified": "2026-12-01T05:52:01.000+0000",
+   "description": null,
+   "content": null,
+   "contentType": [
+    "text/plain; charset=ISO-8859-1"
+   ],
+   "highlights": null,
+   "comparto": "TLX",
+   "subcomparto": "TLX",
+   "mercato": "BOND",
+   "symbol": "XS2331921390",
+   "mic": "ETLX",
+   "typeLabel": "Obbligazione EuroTLX",
+   "abstractDoc": null,
+   "body": null,
+   "companyCode": null,
+   "tagsCode": null,
+   "marketDetail": "EUROTLX",
+   "abstract": null,
+   "typeExtension": "txt",
+   "link": "https://www.borsaitaliana.it/borsa/search/scheda.html?code=XS2331921390&mic=ETLX&platform=TLX&lang=it"
+  }
+ ]
+}
