@@ -164,6 +164,15 @@ minimo e la fase di mercato stanno solo in «dati completi»; per un BTP l'emitt
 scheda vince: «dati completi» riempie soltanto i campi vuoti. Gli ETF non hanno «dati completi» (404): si va avanti
 con la sola scheda.
 
+### Strumenti che chiedono la piattaforma (EuroTLX)
+
+La pagina universale risolve uno strumento EuroTLX solo con mic e piattaforma (`mic="ETLX", platform="TLX"`). Quando
+non risolve e il chiamante non ha dato la piattaforma, `ottieni_scheda()` chiede una volta la ricerca del sito: un
+risultato con lo stesso ISIN (e lo stesso mic, se dato) il cui link nomina la piattaforma dà mic e piattaforma per un
+secondo tentativo. Una richiesta in più, solo sul fallimento. Niente si indovina: senza piattaforma nel link, senza
+risultato o con la ricerca che non risponde resta `StrumentoNonRisolto`. Una piattaforma data dal chiamante non si
+cerca.
+
 ### Formati numerici
 
 - Pagine in **inglese** (`lang=en`): numeri nel formato `1,234.56`
